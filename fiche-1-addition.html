@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiche 1 — Addition des nombres relatifs</title>
+<style>
+  :root { --ink:#1c2b4a; --grid:#dfe7f3; --border:#b9c8e0; --muted:#5a6c8f; --soft:#43547a;
+          --pos:#0d9488; --posbg:#e8f7f3; --neg:#e11d48; --negbg:#fdeef1; --shadow:#c9d6ea; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--ink); font-family:Georgia,'Times New Roman',serif;
+    background:#f6f8fc;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:26px 26px;
+  }
+  .page { max-width:760px; margin:0 auto; padding:32px 16px; }
+  .mono { font-family:ui-monospace,'Courier New',monospace; }
+  .pos { color:var(--pos); font-weight:700; } .neg { color:var(--neg); font-weight:700; }
+
+  @keyframes riseIn { from { opacity:0; transform:translateY(14px);} to { opacity:1; transform:none;} }
+  @keyframes popIn { 0% { transform:scale(.6); opacity:0;} 70% { transform:scale(1.08);} 100% { transform:scale(1); opacity:1;} }
+  .rise { animation:riseIn .55s cubic-bezier(.4,0,.2,1) both; }
+  @media (prefers-reduced-motion:reduce){ .rise,.corr-item,.mark.show,.score-circle{animation:none !important; opacity:1 !important;} }
+
+  header.carte { background:#fff; border:2px solid var(--ink); border-radius:12px; box-shadow:6px 6px 0 var(--shadow); padding:24px; margin-bottom:28px; }
+  .eyebrow { font-family:ui-monospace,monospace; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin:0 0 4px; }
+  h1 { font-size:clamp(24px,4.5vw,34px); margin:0 0 12px; }
+  .droite { width:100%; max-width:520px; display:block; }
+  .consigne { font-size:14px; color:var(--soft); margin:12px 0 0; }
+
+  section.exos { background:#fff; border:1.5px solid var(--border); border-radius:12px; padding:20px; margin-bottom:24px; }
+  .badge { background:var(--ink); color:#fff; font-family:ui-monospace,monospace; font-size:13px; padding:2px 8px; border-radius:5px; }
+  h2 { display:inline; font-size:20px; margin-left:10px; }
+  .regle { font-size:14px; font-style:italic; color:var(--muted); margin:10px 0 16px; }
+
+  .grille { display:grid; gap:10px; grid-template-columns:1fr 1fr; }
+  @media (max-width:640px){ .grille { grid-template-columns:1fr; } }
+  .calc { display:flex; align-items:center; gap:8px; background:#f6f8fc; border:1.5px solid #d4deee; border-radius:9px; padding:9px 12px; transition:background .3s,border-color .3s; }
+  .calc.ok { background:var(--posbg); border-color:var(--pos); }
+  .calc.ko { background:var(--negbg); border-color:var(--neg); }
+  .num { font-family:ui-monospace,monospace; font-size:12px; color:var(--muted); width:22px; text-align:right; }
+  .expr { flex:1; font-family:ui-monospace,monospace; font-size:15px; }
+  .champ { width:80px; text-align:center; padding:5px 6px; border:1.5px solid var(--border); border-radius:6px; font-family:ui-monospace,monospace; font-size:15px; color:var(--ink); background:#fff; }
+  .champ:focus { outline:2px solid var(--ink); outline-offset:2px; }
+  .mark { font-size:18px; width:22px; text-align:center; }
+  .mark.show { animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+
+  .actions { text-align:center; margin:32px 0; }
+  button.principal { background:var(--ink); color:#fff; font-family:Georgia,serif; font-weight:700; font-size:17px; padding:12px 32px; border:2px solid var(--ink); border-radius:12px; box-shadow:5px 5px 0 var(--shadow); cursor:pointer; }
+  button.principal:focus-visible, button.secondaire:focus-visible { outline:3px solid var(--pos); outline-offset:2px; }
+  .compteur { font-size:14px; color:var(--muted); margin-top:8px; }
+
+  section.correction { display:none; background:#fff; border:2px solid var(--ink); border-radius:12px; box-shadow:6px 6px 0 var(--shadow); padding:24px; margin-bottom:40px; }
+  section.correction.visible { display:block; animation:riseIn .55s cubic-bezier(.4,0,.2,1) both; }
+  .bilan { display:flex; flex-wrap:wrap; align-items:center; gap:20px; margin-bottom:20px; }
+  .score-circle { width:110px; height:110px; border:4px solid var(--ink); border-radius:50%; display:flex; align-items:center; justify-content:center; background:#f6f8fc; animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  .score-circle.parfait { background:var(--posbg); }
+  .score-num { font-family:ui-monospace,monospace; font-size:28px; font-weight:700; }
+  .score-num small { font-size:15px; color:var(--muted); font-weight:400; }
+  .appreciation { color:var(--soft); margin:4px 0 0; }
+  .corr-item { border-radius:9px; padding:12px 14px; margin-bottom:10px; opacity:0; animation:riseIn .55s cubic-bezier(.4,0,.2,1) both; }
+  .corr-item.ok { background:var(--posbg); border-left:4px solid var(--pos); }
+  .corr-item.ko { background:var(--negbg); border-left:4px solid var(--neg); }
+  .corr-line { font-family:ui-monospace,monospace; font-size:15px; margin:0; }
+  .given { font-size:13px; margin-left:8px; }
+  .given.faux { color:var(--neg); }
+  .given.vide { color:var(--muted); }
+  .steps { margin:6px 0 0 18px; padding:0; font-size:14px; color:var(--soft); font-family:Georgia,serif; }
+  .steps li { margin-bottom:2px; }
+  button.secondaire { background:#fff; color:var(--ink); font-family:Georgia,serif; font-weight:700; font-size:15px; padding:9px 24px; border:2px solid var(--ink); border-radius:9px; cursor:pointer; }
+
+  footer { text-align:center; font-family:ui-monospace,monospace; font-size:12px; color:#8494b3; padding-bottom:24px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="carte rise">
+    <p class="eyebrow">Fiche 1 / 5 · Mathématiques · Nombres relatifs</p>
+    <h1>L'<span class="neg">addition</span> des nombres <span class="pos">relatifs</span></h1>
+    <svg viewBox="0 0 520 64" class="droite" aria-hidden="true">
+    <line x1="10" y1="32" x2="510" y2="32" stroke="#1c2b4a" stroke-width="2"/>
+    <polygon points="510,32 500,27 500,37" fill="#1c2b4a"/><g><line x1="32" y1="25" x2="32" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="32" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-6</text></g><g><line x1="70" y1="25" x2="70" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="70" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-5</text></g><g><line x1="108" y1="25" x2="108" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="108" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-4</text></g><g><line x1="146" y1="25" x2="146" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="146" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-3</text></g><g><line x1="184" y1="25" x2="184" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="184" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-2</text></g><g><line x1="222" y1="25" x2="222" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="222" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#e11d48" font-weight="500">-1</text></g><g><line x1="260" y1="20" x2="260" y2="44" stroke="#1c2b4a" stroke-width="2.5"/><text x="260" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#1c2b4a" font-weight="700">0</text></g><g><line x1="298" y1="25" x2="298" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="298" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">1</text></g><g><line x1="336" y1="25" x2="336" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="336" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">2</text></g><g><line x1="374" y1="25" x2="374" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="374" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">3</text></g><g><line x1="412" y1="25" x2="412" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="412" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">4</text></g><g><line x1="450" y1="25" x2="450" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="450" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">5</text></g><g><line x1="488" y1="25" x2="488" y2="39" stroke="#1c2b4a" stroke-width="1.5"/><text x="488" y="58" text-anchor="middle" font-size="12" font-family="ui-monospace, monospace" fill="#0d9488" font-weight="500">6</text></g>
+    <circle cx="260" cy="32" r="5" fill="#1c2b4a">
+      <animate attributeName="cx" values="260;146;336;222;260" dur="7s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/>
+    </circle>
+  </svg>
+    <p class="consigne">10 calculs · Écris tes réponses (ex. <span class="mono">-7</span> ou <span class="mono">4,5</span>), puis clique sur « Vérifier » pour voir la correction détaillée.</p>
+  </header>
+
+  <section class="exos rise" style="animation-delay:.12s">
+    <span class="badge">Exercice</span><h2>Additions</h2>
+    <p class="regle">Rappel — Même signe : on ajoute les distances à zéro et on garde le signe. Signes contraires : on soustrait la plus petite distance de la plus grande, et on garde le signe du nombre le plus éloigné de zéro.</p>
+    <div class="grille">
+        <label class="calc" id="row-0">
+          <span class="num">1.</span>
+          <span class="expr">(+6) + (−9) =</span>
+          <input class="champ" data-i="0" inputmode="decimal" aria-label="Réponse au calcul (+6) + (−9)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-1">
+          <span class="num">2.</span>
+          <span class="expr">(−5) + (−8) =</span>
+          <input class="champ" data-i="1" inputmode="decimal" aria-label="Réponse au calcul (−5) + (−8)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-2">
+          <span class="num">3.</span>
+          <span class="expr">(−12) + (+7) =</span>
+          <input class="champ" data-i="2" inputmode="decimal" aria-label="Réponse au calcul (−12) + (+7)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-3">
+          <span class="num">4.</span>
+          <span class="expr">(+4,5) + (−2) =</span>
+          <input class="champ" data-i="3" inputmode="decimal" aria-label="Réponse au calcul (+4,5) + (−2)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-4">
+          <span class="num">5.</span>
+          <span class="expr">(−3,5) + (−1,5) =</span>
+          <input class="champ" data-i="4" inputmode="decimal" aria-label="Réponse au calcul (−3,5) + (−1,5)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-5">
+          <span class="num">6.</span>
+          <span class="expr">(+11) + (−11) =</span>
+          <input class="champ" data-i="5" inputmode="decimal" aria-label="Réponse au calcul (+11) + (−11)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-6">
+          <span class="num">7.</span>
+          <span class="expr">(−9) + (+15) =</span>
+          <input class="champ" data-i="6" inputmode="decimal" aria-label="Réponse au calcul (−9) + (+15)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-7">
+          <span class="num">8.</span>
+          <span class="expr">(−0,5) + (−6,5) =</span>
+          <input class="champ" data-i="7" inputmode="decimal" aria-label="Réponse au calcul (−0,5) + (−6,5)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-8">
+          <span class="num">9.</span>
+          <span class="expr">(+7) + (−2,5) =</span>
+          <input class="champ" data-i="8" inputmode="decimal" aria-label="Réponse au calcul (+7) + (−2,5)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+        <label class="calc" id="row-9">
+          <span class="num">10.</span>
+          <span class="expr">(−14) + (+8) =</span>
+          <input class="champ" data-i="9" inputmode="decimal" aria-label="Réponse au calcul (−14) + (+8)" />
+          <span class="mark" aria-hidden="true"></span>
+        </label>
+    </div>
+  </section>
+
+  <div class="actions rise" style="animation-delay:.24s">
+    <button class="principal" id="btn-verifier">Vérifier mes réponses</button>
+    <p class="compteur"><span id="nb-rempli">0</span> / 10 réponses remplies</p>
+  </div>
+
+  <section class="correction" id="correction">
+    <div class="bilan">
+      <div class="score-circle" id="score-circle"><span class="score-num" id="score-num">0<small>/10</small></span></div>
+      <div>
+        <h2 style="display:block;margin:0 0 4px;font-size:24px;">Correction</h2>
+        <p class="appreciation" id="appreciation"></p>
+      </div>
+    </div>
+    
+        <div class="corr-item" id="corr-0" style="animation-delay:0.15s">
+          <p class="corr-line">(+6) + (−9) = <strong class="neg">−3</strong><span class="given" id="given-0"></span></p>
+          <ol class="steps"><li>Signes contraires → on soustrait : 9 − 6 = 3</li><li>Le signe est celui de 9 (négatif)</li><li>Résultat : −3</li></ol>
+        </div>
+        <div class="corr-item" id="corr-1" style="animation-delay:0.25s">
+          <p class="corr-line">(−5) + (−8) = <strong class="neg">−13</strong><span class="given" id="given-1"></span></p>
+          <ol class="steps"><li>Même signe (−) → on ajoute : 5 + 8 = 13</li><li>On garde le signe −</li><li>Résultat : −13</li></ol>
+        </div>
+        <div class="corr-item" id="corr-2" style="animation-delay:0.35s">
+          <p class="corr-line">(−12) + (+7) = <strong class="neg">−5</strong><span class="given" id="given-2"></span></p>
+          <ol class="steps"><li>Signes contraires → 12 − 7 = 5</li><li>Le signe est celui de 12 (négatif)</li><li>Résultat : −5</li></ol>
+        </div>
+        <div class="corr-item" id="corr-3" style="animation-delay:0.45s">
+          <p class="corr-line">(+4,5) + (−2) = <strong class="pos">+2,5</strong><span class="given" id="given-3"></span></p>
+          <ol class="steps"><li>Signes contraires → 4,5 − 2 = 2,5</li><li>Le signe est celui de 4,5 (positif)</li><li>Résultat : +2,5</li></ol>
+        </div>
+        <div class="corr-item" id="corr-4" style="animation-delay:0.55s">
+          <p class="corr-line">(−3,5) + (−1,5) = <strong class="neg">−5</strong><span class="given" id="given-4"></span></p>
+          <ol class="steps"><li>Même signe (−) → 3,5 + 1,5 = 5</li><li>On garde le signe −</li><li>Résultat : −5</li></ol>
+        </div>
+        <div class="corr-item" id="corr-5" style="animation-delay:0.65s">
+          <p class="corr-line">(+11) + (−11) = <strong class="pos">0</strong><span class="given" id="given-5"></span></p>
+          <ol class="steps"><li>11 et −11 sont opposés</li><li>La somme de deux nombres opposés est toujours 0</li><li>Résultat : 0</li></ol>
+        </div>
+        <div class="corr-item" id="corr-6" style="animation-delay:0.75s">
+          <p class="corr-line">(−9) + (+15) = <strong class="pos">+6</strong><span class="given" id="given-6"></span></p>
+          <ol class="steps"><li>Signes contraires → 15 − 9 = 6</li><li>Le signe est celui de 15 (positif)</li><li>Résultat : +6</li></ol>
+        </div>
+        <div class="corr-item" id="corr-7" style="animation-delay:0.85s">
+          <p class="corr-line">(−0,5) + (−6,5) = <strong class="neg">−7</strong><span class="given" id="given-7"></span></p>
+          <ol class="steps"><li>Même signe (−) → 0,5 + 6,5 = 7</li><li>On garde le signe −</li><li>Résultat : −7</li></ol>
+        </div>
+        <div class="corr-item" id="corr-8" style="animation-delay:0.95s">
+          <p class="corr-line">(+7) + (−2,5) = <strong class="pos">+4,5</strong><span class="given" id="given-8"></span></p>
+          <ol class="steps"><li>Signes contraires → 7 − 2,5 = 4,5</li><li>Le signe est celui de 7 (positif)</li><li>Résultat : +4,5</li></ol>
+        </div>
+        <div class="corr-item" id="corr-9" style="animation-delay:1.05s">
+          <p class="corr-line">(−14) + (+8) = <strong class="neg">−6</strong><span class="given" id="given-9"></span></p>
+          <ol class="steps"><li>Signes contraires → 14 − 8 = 6</li><li>Le signe est celui de 14 (négatif)</li><li>Résultat : −6</li></ol>
+        </div>
+    <div style="text-align:center;margin-top:20px;">
+      <button class="secondaire" id="btn-recommencer">Recommencer la fiche</button>
+    </div>
+  </section>
+
+  <footer>Règle d'or : même signe → +, signes contraires → −</footer>
+</div>
+
+<script>
+(function () {
+  var REPONSES = [-3,-13,-5,2.5,-5,0,6,-7,4.5,-6];
+  var TOTAL = REPONSES.length;
+  var champs = Array.prototype.slice.call(document.querySelectorAll(".champ"));
+  var correction = document.getElementById("correction");
+
+  function parseAnswer(raw) {
+    if (raw == null) return null;
+    var t = String(raw).trim();
+    if (t === "") return null;
+    t = t.replace(/\s+/g, "").replace(/[()]/g, "").replace(/,/g, ".").replace(/\u2212/g, "-").replace(/^\+/, "");
+    var v = Number(t);
+    return isFinite(v) ? v : null;
+  }
+
+  function majCompteur() {
+    var n = champs.filter(function (c) { return parseAnswer(c.value) !== null; }).length;
+    document.getElementById("nb-rempli").textContent = n;
+  }
+
+  champs.forEach(function (c) {
+    c.addEventListener("input", function () {
+      majCompteur();
+      var row = document.getElementById("row-" + c.dataset.i);
+      row.classList.remove("ok", "ko");
+      row.querySelector(".mark").textContent = "";
+      correction.classList.remove("visible");
+    });
+    c.addEventListener("keydown", function (e) { if (e.key === "Enter") verifier(); });
+  });
+
+  function verifier() {
+    var score = 0;
+    champs.forEach(function (c) {
+      var i = Number(c.dataset.i);
+      var val = parseAnswer(c.value);
+      var ok = val !== null && Math.abs(val - REPONSES[i]) < 1e-9;
+      if (ok) score++;
+
+      var row = document.getElementById("row-" + i);
+      row.classList.remove("ok", "ko");
+      row.classList.add(ok ? "ok" : "ko");
+      var mark = row.querySelector(".mark");
+      mark.textContent = ok ? "\u2714" : "\u2718";
+      mark.classList.remove("show"); void mark.offsetWidth; mark.classList.add("show");
+
+      var item = document.getElementById("corr-" + i);
+      item.classList.remove("ok", "ko");
+      item.classList.add(ok ? "ok" : "ko");
+      var given = document.getElementById("given-" + i);
+      if (ok) { given.textContent = ""; given.className = "given"; }
+      else if (val !== null) { given.textContent = "(ta réponse : " + c.value.trim() + ")"; given.className = "given faux"; }
+      else { given.textContent = "(non répondu)"; given.className = "given vide"; }
+    });
+
+    document.getElementById("score-num").innerHTML = score + "<small>/" + TOTAL + "</small>";
+    var cercle = document.getElementById("score-circle");
+    cercle.classList.toggle("parfait", score === TOTAL);
+
+    var msg = score === TOTAL ? "Sans faute, bravo !" :
+              score >= TOTAL * 0.8 ? "Très bon travail !" :
+              score >= TOTAL * 0.5 ? "C'est encourageant, relis les corrections." :
+              "Reprends la règle des signes, puis réessaie.";
+    document.getElementById("appreciation").textContent = msg;
+
+    correction.classList.remove("visible"); void correction.offsetWidth;
+    correction.classList.add("visible");
+    setTimeout(function () { correction.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+  }
+
+  document.getElementById("btn-verifier").addEventListener("click", verifier);
+  document.getElementById("btn-recommencer").addEventListener("click", function () {
+    champs.forEach(function (c) {
+      c.value = "";
+      var row = document.getElementById("row-" + c.dataset.i);
+      row.classList.remove("ok", "ko");
+      row.querySelector(".mark").textContent = "";
+    });
+    correction.classList.remove("visible");
+    majCompteur();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
+</script>
+</body>
+</html>
